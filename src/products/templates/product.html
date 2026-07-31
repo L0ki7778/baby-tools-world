@@ -38,16 +38,20 @@
             <div class="mb-3 text-muted">No ratings yet</div>
           {% endif %}
         {% endwith %}
-        {% if product.tag.all %}
-          <div class="mb-3">
-            <small class="text-muted d-block mb-2">Product-Tags</small>
+        <div class="mb-3">
+          <small class="text-muted d-block mb-2">Product-Tags</small>
+            {% if product.tag.all %}
               {% for tag in product.tag.all %}
                 <span class="badge rounded-pill text-bg-light border text-dark me-1">
                   {{ tag }}
                 </span>
               {% endfor %}
+            {% else %}
+                <span class="badge rounded-pill text-bg-light border text-dark me-1">
+                  no tags available
+                </span>
+            {% endif %}
           </div>
-        {% endif %}
         <div class="btn btn-primary btn-center mt-auto">Buy now</div>
       </div>
 
