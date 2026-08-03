@@ -1,9 +1,15 @@
+"""Forms for the products app."""
+
+from typing import Any
+
 from django import forms
 
 from .models import Comment
 
 
 class CommentForm(forms.ModelForm):
+    """Form for creating and validating product comments."""
+
     class Meta:
         model = Comment
         fields = ["rating", "text", "guest_name", "guest_email"]
@@ -12,7 +18,12 @@ class CommentForm(forms.ModelForm):
             "text": forms.Textarea(attrs={"rows": 3}),
         }
 
-    def clean(self):
+    def clean(self) -> dict[str, Any]:
+        """Validate the form, requiring guest info when there is no user.
+
+        Returns:
+            dict[str, Any]: The cleaned form data.
+        """
         data = super().clean()
         user = self.initial.get("user")
         if not user and not data.get("guest_name"):

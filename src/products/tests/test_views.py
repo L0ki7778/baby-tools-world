@@ -40,38 +40,36 @@ class ProductViewAndCommentFormTests(TestCase):
         # Context objects
         self.assertIn("form", resp.context)
         self.assertIn("comments", resp.context)
-        
-        
+
     def test_product_with_one_tag(self):
         self.product.tag.add(self.first_tag)
         url = reverse("product_detail", args=[self.category.slug, self.product.pk])
         resp = self.client.get(url)
-        self.assertEqual(resp.status_code,200)
+        self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, self.first_tag, count=1)
         self.assertContains(resp, "First Tag", count=1)
-        
-        
+
     def test_product_with_two_tags(self):
         self.product.tag.add(self.first_tag)
         self.product.tag.add(self.second_tag)
         url = reverse("product_detail", args=[self.category.slug, self.product.pk])
         resp = self.client.get(url)
-        self.assertEqual(resp.status_code,200)
+        self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "First Tag", count=1)
         self.assertContains(resp, "Second Tag", count=1)
-        
-        
+
     def test_product_with_no_tags(self):
         url = reverse("product_detail", args=[self.category.slug, self.product.pk])
         resp = self.client.get(url)
-        self.assertEqual(resp.status_code,200)
+        self.assertEqual(resp.status_code, 200)
         self.assertContains(
             resp,
             '<span class="badge rounded-pill text-bg-light border text-dark me-1">no tags available</span>',
-            html=True)
+            html=True,
+        )
         self.assertNotContains(resp, "First Tag")
         self.assertNotContains(resp, "Second Tag")
-        
+
         # self.assertContains(resp, self.first_tag.name, "First Tag")
 
     def test_authenticated_user_form_prefilled_with_existing_comment(self):

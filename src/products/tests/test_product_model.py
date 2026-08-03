@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from btw_app.utils import log_execution
-from products.models import Category, Product,Tag
+from products.models import Category, Product, Tag
 
 
 class ProductTestCase(TestCase):
@@ -116,11 +116,8 @@ class ProductTestCase(TestCase):
         )
         self.assertEqual(str(product), self.test_product_name)
         self.assertEqual(str(product), self.test_product_name)
-        
+
     @log_execution
     def test_product_tag_string_representation(self):
-        tag = Tag.objects.create(
-            name=self.test_product_tag
-        )
+        tag = Tag.objects.create(name=self.test_product_tag)
         self.assertEqual(str(tag.name), self.test_product_tag.name)
-        

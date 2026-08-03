@@ -1,3 +1,5 @@
+"""Models for the products app."""
+
 from decimal import Decimal
 
 from django.conf import settings
@@ -5,8 +7,9 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
-# Create your models here.
 class Category(models.Model):
+    """A product category."""
+
     name = models.CharField(max_length=50, unique=True, null=False, blank=False)
     description = models.TextField(max_length=200, null=True, blank=True)
     slug = models.SlugField(max_length=50, unique=True, null=False, blank=False)
@@ -14,7 +17,12 @@ class Category(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the category name.
+
+        Returns:
+            str: The category name.
+        """
         return self.name
 
     class Meta:
@@ -23,15 +31,23 @@ class Category(models.Model):
 
 
 class Tag(models.Model):
+    """A label that can be attached to products."""
+
     name = models.CharField(max_length=20, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
+        """Return the tag name.
+
+        Returns:
+            str: The tag name.
+        """
         return self.name
 
 
 class Product(models.Model):
+    """An item for sale, optionally tagged and assigned to a category."""
 
     category = models.ForeignKey(Category, null=True, on_delete=models.DO_NOTHING)
     description = models.TextField(max_length=250, null=True, blank=True)
@@ -44,23 +60,38 @@ class Product(models.Model):
 
     tag = models.ManyToManyField(Tag, blank=True, related_name="tag")
 
-    # NEW helper properties
     @property
     def average_rating(self):
+        """Return the product's average comment rating.
+
+        Returns:
+            float | int: The average rating, or 0 if there are no comments.
+        """
         from django.db.models import Avg
 
         return self.comments.aggregate(a=Avg("rating"))["a"] or 0
 
     @property
     def rating_count(self):
+        """Return the number of comments on the product.
+
+        Returns:
+            int: The comment count.
+        """
         return self.comments.count()
 
     def __str__(self) -> str:
+        """Return the product name.
+
+        Returns:
+            str: The product name.
+        """
         return self.name
 
 
-# NEW model
 class Comment(models.Model):
+    """A user's or guest's rating and text feedback on a product."""
+
     product = models.ForeignKey(Product, related_name="comments", on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     guest_name = models.CharField(max_length=80, blank=True)
@@ -80,6 +111,11 @@ class Comment(models.Model):
         ]
         indexes = [models.Index(fields=["product", "created_at"])]
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the commenter's name and rating.
+
+        Returns:
+            str: A string like "username - 4★" or "Guest - 4★".
+        """
         who = self.user.username if self.user else (self.guest_name or "Guest")
         return f"{who} - {self.rating}★"
