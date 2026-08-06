@@ -1,8 +1,9 @@
-from django.core.management.base import BaseCommand
-from django.conf import settings
+import shutil
 from pathlib import Path
 
-import shutil
+from django.conf import settings
+from django.core.management.base import BaseCommand
+
 from products.models import Category, Product
 
 categories_list = [("boys", "", "boys"), ("girls", "", "girls"), ("toys", "", "toys"), ("outdoor", "", "outdoor")]
@@ -161,12 +162,6 @@ class Command(BaseCommand):
                         self.style.WARNING(f"Product '{product['name']}' already exists. Skipping creation.")
                     )
                     continue
-                
-                src_path = Path(settings.STATICFILES_DIRS[0]) / product["image"]
-                dst_path = Path(settings.MEDIA_ROOT) / product["image"]
-                if src_path.exists() and not dst_path.exists():
-                    dst_path.parent.mkdir(parents=True, exist_ok = True)
-                    shutil.copyfile(src_path, dst_path)
 
                 # Create a new product
                 new_product = Product.objects.create(
