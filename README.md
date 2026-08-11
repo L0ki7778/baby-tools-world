@@ -107,10 +107,10 @@ product.tag.all()            # read all tags of a product
 
 - **Product detail page**: the template `src/products/templates/product.html` renders all tags of a product as badges. If a product has no tags at all, a `no tags available` badge is displayed instead.
 - **Admin interface**: tags are registered in `src/products/admin.py` and can be managed at `localhost:8000/admin`.
-    - the tag overview lists `name`, `created_at`, and `updated_at`
-    - the same fields are available as filters in the sidebar
-    - `created_at` and `updated_at` are read-only, as they are maintained by Django itself
-    - tags of a product are assigned from the product form, not from the tag form
+  - the tag overview lists `name`, `created_at`, and `updated_at`
+  - the same fields are available as filters in the sidebar
+  - `created_at` and `updated_at` are read-only, as they are maintained by Django itself
+  - tags of a product are assigned from the product form, not from the tag form
 
 > [!TIP]
 > The `Tag` model was added after the initial database schema. If you pull these changes into an existing database, run `python manage.py migrate` inside `src` to apply the corresponding migration.
