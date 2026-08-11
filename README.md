@@ -46,7 +46,7 @@ In order to quickly get started with the project follow these steps:
 
 The project is modularized into several apps:
 
-- `products`: Manages product listings and categories
+- `products`: Manages product listings, categories, tags, and comments
 - `users`: Handles user authentication and registration.
 
 Each app has its own `models.py`, `views.py`, `urls.py`, and `admin.py` files to encapsulate its functionality.
@@ -65,6 +65,55 @@ To configure the project, follow these steps:
 2. Open your `src/.env` and set the required environment variables:
     - `ALLOWED_HOSTS`: provide a list of comma-separated values for the allowed host configuration => Defaults to `'localhost, 127.0.0.1, 0.0.0.0'`
     - `DEBUG`: Set to `True` for development or `False` for production. Defaults to `True`
+
+### Product Tags
+
+Next to the `Category` model, products can also be labeled with one or more `Tag` entries.
+While a category answers the question *"where does this product belong?"*, a tag answers *"what else is worth knowing about it?"* (e.g. `sale`, `organic`, `bestseller`).
+
+The `Tag` model lives in `src/products/models.py` and is intentionally minimal:
+
+- `name`: the label that is shown to the user, limited to 20 characters
+- `created_at`: timestamp, set automatically when the tag is created
+- `updated_at`: timestamp, updated automatically on every save
+
+> [!NOTE]
+> The `name` field is optional on database level (`blank=True, null=True`), so a tag without a name can be created. Since the string representation of a tag is its name, you should always provide one.
+
+#### Relation to products
+
+A product references its tags through a `ManyToManyField`:
+
+- one product can carry **many** tags
+- one tag can be attached to **many** products
+- the relation is optional (`blank=True`), a product without any tag is perfectly valid
+
+This differs from the category relation, which is a `ForeignKey` and therefore allows exactly **one** category per product.
+
+Because Django stores many-to-many relations in a separate join table, tags are assigned *after* the product has been saved:
+
+```python
+from products.models import Product, Tag
+
+product = Product.objects.get(pk=1)
+sale = Tag.objects.create(name="sale")
+
+product.tag.add(sale)        # attach a tag
+product.tag.remove(sale)     # detach a tag
+product.tag.all()            # read all tags of a product
+```
+
+#### Where tags show up
+
+- **Product detail page**: the template `src/products/templates/product.html` renders all tags of a product as badges. If a product has no tags at all, a `no tags available` badge is displayed instead.
+- **Admin interface**: tags are registered in `src/products/admin.py` and can be managed at `localhost:8000/admin`.
+    - the tag overview lists `name`, `created_at`, and `updated_at`
+    - the same fields are available as filters in the sidebar
+    - `created_at` and `updated_at` are read-only, as they are maintained by Django itself
+    - tags of a product are assigned from the product form, not from the tag form
+
+> [!TIP]
+> The `Tag` model was added after the initial database schema. If you pull these changes into an existing database, run `python manage.py migrate` inside `src` to apply the corresponding migration.
 
 ### Running the linting tools
 
