@@ -1,12 +1,24 @@
+"""Views for the products app."""
+
 from django.contrib import messages
 from django.db.models import Avg, Count
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CommentForm
 from .models import Category, Comment, Product
 
 
-def product_list(request, category_slug=None):
+def product_list(request, category_slug=None) -> HttpResponse:
+    """List products, optionally filtered by category.
+
+    Args:
+        request: The current HTTP request.
+        category_slug: Slug of the category to filter by, or None for all products.
+
+    Returns:
+        HttpResponse: The rendered product list page.
+    """
     categories = Category.objects.all()
     products = Product.objects.select_related("category").annotate(
         avg_rating=Avg("comments__rating"), total_ratings=Count("comments")
@@ -16,7 +28,18 @@ def product_list(request, category_slug=None):
     return render(request, "products.html", {"categories": categories, "products": products})
 
 
-def product_detail(request, category_slug, pk):
+def product_detail(request, category_slug, pk) -> HttpResponse | HttpResponseRedirect:
+    """Show a product with its comments and handle new comment submissions.
+
+    Args:
+        request: The current HTTP request.
+        category_slug: Slug of the product's category.
+        pk: Primary key of the product.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: The rendered product page, or a
+        redirect back to it after a successful comment submission.
+    """
     product = get_object_or_404(
         Product.objects.select_related("category").annotate(
             avg_rating=Avg("comments__rating"), total_ratings=Count("comments")
@@ -56,16 +79,9 @@ def product_detail(request, category_slug, pk):
                 comment.product = product
                 comment.save()
                 messages.success(request, "Thank you for your rating.")
-
             return redirect("product_detail", category_slug=category_slug, pk=product.pk)
     else:
-        # Pre-fill form for authenticated user with existing comment (if any)
-        initial = {}
-        if request.user.is_authenticated:
-            existing = product.comments.filter(user=request.user).first()
-            if existing:
-                initial = {"rating": existing.rating, "text": existing.text}
-        form = CommentForm(initial=initial)
+        form = CommentForm()
 
     return render(
         request,

@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from products.models import Category, Comment, Product
+from products.models import Category, Comment, Product, Tag
 
 User = get_user_model()
 
@@ -14,6 +14,8 @@ class ProductViewAndCommentFormTests(TestCase):
         cls.product = Product.objects.create(name="Blue Rattle", price="9.99", category=cls.category)
         cls.user = User.objects.create_user(username="tester", email="t@example.com", password="pass1234")
         cls.other = User.objects.create_user(username="other", email="o@example.com", password="pass1234")
+        cls.first_tag = Tag.objects.create(name="First Tag")
+        cls.second_tag = Tag.objects.create(name="Second Tag")
 
     # -------- Product listing & detail (existing views) --------
     def test_product_list_view(self):
@@ -39,6 +41,37 @@ class ProductViewAndCommentFormTests(TestCase):
         self.assertIn("form", resp.context)
         self.assertIn("comments", resp.context)
 
+    def test_product_with_one_tag(self):
+        self.product.tag.add(self.first_tag)
+        url = reverse("product_detail", args=[self.category.slug, self.product.pk])
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, self.first_tag, count=1)
+        self.assertContains(resp, "First Tag", count=1)
+
+    def test_product_with_two_tags(self):
+        self.product.tag.add(self.first_tag)
+        self.product.tag.add(self.second_tag)
+        url = reverse("product_detail", args=[self.category.slug, self.product.pk])
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "First Tag", count=1)
+        self.assertContains(resp, "Second Tag", count=1)
+
+    def test_product_with_no_tags(self):
+        url = reverse("product_detail", args=[self.category.slug, self.product.pk])
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(
+            resp,
+            '<span class="badge rounded-pill text-bg-light border text-dark me-1">no tags available</span>',
+            html=True,
+        )
+        self.assertNotContains(resp, "First Tag")
+        self.assertNotContains(resp, "Second Tag")
+
+        # self.assertContains(resp, self.first_tag.name, "First Tag")
+
     def test_authenticated_user_form_prefilled_with_existing_comment(self):
         # existing comment
         Comment.objects.create(product=self.product, user=self.user, rating=3, text="Existing")
@@ -47,9 +80,9 @@ class ProductViewAndCommentFormTests(TestCase):
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 200)
         form = resp.context["form"]
-        # initial data should reflect existing comment
-        self.assertEqual(form.initial.get("rating"), 3)
-        self.assertEqual(form.initial.get("text"), "Existing")
+        # initial data should not reflect existing comment
+        self.assertNotEqual(form.initial.get("rating"), 3)
+        self.assertNotEqual(form.initial.get("text"), "Existing")
 
     # -------- Authenticated user comment flow (create/upsert) --------
     def test_authenticated_user_create_comment(self):

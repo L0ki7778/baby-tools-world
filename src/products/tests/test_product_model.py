@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from btw_app.utils import log_execution
-from products.models import Category, Product
+from products.models import Category, Product, Tag
 
 
 class ProductTestCase(TestCase):
@@ -15,6 +15,7 @@ class ProductTestCase(TestCase):
         self.test_product_name = "Test Product"
         self.test_product_description = "This is a test product description."
         self.test_product_price = Decimal("19.99")
+        self.test_product_tag = Tag.objects.create(name="Test Tag")
 
     @log_execution
     def test_successful_product_creation(self):
@@ -25,6 +26,8 @@ class ProductTestCase(TestCase):
             price=self.test_product_price,
             category=self.test_category,
         )
+        product.tag.add(self.test_product_tag)
+        tag = product.tag.first()
         product.full_clean()
         self.assertEqual(Product.objects.count(), 1)
         # check if product attributes are set correctly
@@ -35,6 +38,8 @@ class ProductTestCase(TestCase):
         # Ensure created_at, updated_at are set
         self.assertIsNotNone(Product.objects.first().created_at)
         self.assertIsNotNone(Product.objects.first().updated_at)
+        self.assertIsNotNone(tag.created_at)
+        self.assertIsNotNone(tag.updated_at)
 
     @log_execution
     def test_product_category_relationship(self):
@@ -111,3 +116,8 @@ class ProductTestCase(TestCase):
         )
         self.assertEqual(str(product), self.test_product_name)
         self.assertEqual(str(product), self.test_product_name)
+
+    @log_execution
+    def test_product_tag_string_representation(self):
+        tag = Tag.objects.create(name=self.test_product_tag)
+        self.assertEqual(str(tag.name), self.test_product_tag.name)
